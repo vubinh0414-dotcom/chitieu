@@ -54,7 +54,7 @@ if(D.cats.length&&typeof D.cats[0]==='string'){const m={};D.cats=D.cats.map(n=>{
  D.rules.forEach(r=>{r.cat=m[r.cat]||r.cat;r.w=r.w||D.w[0].id});
  Object.keys(D.ov).forEach(k=>{if(typeof D.ov[k]==='string')D.ov[k]={cat:m[D.ov[k]]}});
  D.tx=(D.manual||[]).map(x=>({id:uid(),ts:x.ts,amt:-x.amt,cat:m[x.cat],w:D.w[0].id,note:x.note}));delete D.manual}
-let pt,gsMsg='';const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}clearTimeout(pt);pt=setTimeout(push,4000)};
+let pt,gsMsg='',syncMsg='';const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}clearTimeout(pt);pt=setTimeout(push,4000)};
 const C=id=>D.cats.find(c=>c.id===id),wi=c=>c.w?D.w.findIndex(x=>x.id===c.w):-1,Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
 const fm=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US')+' ₫';
 const dkey=ts=>new Date(ts).toLocaleDateString('sv');
@@ -128,7 +128,7 @@ function view(){
     h+=`<div class="c"><h2>Rule (khớp từ trên xuống)</h2>${D.rules.map((r,i)=>`<div class="it"><div class="ic">${(C(r.cat)||{i:'❔'}).i}</div><div class="gr"><b>${esc(r.m)}</b>${r.rx?' · regex':''}<small>${(C(r.cat)||{n:'?'}).n} · ${Wl(r.w).i} ${esc(Wl(r.w).n)} · ${r.amt?esc(r.amt):'số tiền mặc định'}</small></div><button class="g" onclick="mv(${i},-1)">↑</button><button class="g" onclick="mv(${i},1)">↓</button><button class="g" onclick="D.rules.splice(${i},1);save();view()">✕</button></div>`).join('')||'<span class="mu">Chưa có rule</span>'}</div>`;
   }
   if(tab==='set'){
-    h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="sync().then(view)">Đồng bộ ngay</button></div><small id="ss" class="mu"></small></div>`;
+    h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="sync().then(view)">Đồng bộ ngay</button></div><small id="ss" class="mu">${esc(syncMsg)}</small></div>`;
     h+=`<div class="c"><h2>Ví</h2><div class="r"><span class="f0">Mở app ở:</span><select onchange="D.dw=this.value;save()"><option value="">🌐 Tất cả ví</option>${wo(D.dw)}</select></div>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
     h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon. Cột ví: chọn ví để nhóm chỉ hiện ở ví đó, "Mọi ví" thì dùng chung.</small>${[...D.cats].sort((a,b)=>wi(a)-wi(b)).map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:70px" onchange="up(D.cats,'${c.id}','w',this.value)"><option value="">Mọi ví</option>${D.w.map(w=>`<option value="${w.id}" ${c.w===w.id?'selected':''}>${w.i}</option>`).join('')}</select><select class="f0" style="width:62px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out',W));save();view()">＋ Thêm nhóm</button></div>`;
     const G=D.cfg.gs||{};
@@ -167,11 +167,12 @@ function mv(i,d){const j=i+d;if(j<0||j>=D.rules.length)return;[D.rules[i],D.rule
 function runTest(){const t=$('#tt').value,c=classify(t),ct=C(c.cat);testRes=`<small class="mu">${c.rule?'Khớp rule: '+esc(c.rule):'Không khớp rule nào'} · nhóm: ${ct?ct.i+' '+esc(ct.n):'chưa phân loại'} · ví: ${c.w?Wl(c.w).i+' '+esc(Wl(c.w).n):'mặc định'} · tiền: ${c.amt?c.amt.toLocaleString('en-US')+' ₫':'không bóc được'}</small>`;view();$('#tt').value=t}
 function cfg(){D.cfg={url:$('#cu').value.trim().replace(/\/$/,''),token:$('#ct').value.trim()};save()}
 async function sync(){
-  const s=$('#ss');if(s)cfg();if(s)s.textContent='Đang đồng bộ…';
+  if($('#ss'))cfg();const put=m=>{syncMsg=m;const s=$('#ss');if(s)s.textContent=m};put('Đang đồng bộ…');
   try{const r=await fetch(D.cfg.url+'/messages?after='+D.last,{headers:{Authorization:'Bearer '+D.cfg.token}});
-    if(!r.ok)throw new Error('HTTP '+r.status);const L=await r.json();
-    L.forEach(m=>{if(!D.raw.some(x=>x.id===m.id))D.raw.push(m);D.last=Math.max(D.last,m.id)});save();if(s)s.textContent='Đã lấy '+L.length+' tin mới';
-  }catch(e){if(s)s.textContent='Lỗi: '+e.message}
+    if(!r.ok)throw new Error(r.status===401?'Sai API token (HTTP 401)':'HTTP '+r.status);const L=await r.json();
+    L.forEach(m=>{if(!D.raw.some(x=>x.id===m.id))D.raw.push(m);D.last=Math.max(D.last,m.id)});save();
+    put('Đã lấy '+L.length+' tin mới (tổng '+D.raw.length+' tin) lúc '+new Date().toLocaleTimeString('vi-VN'));
+  }catch(e){put('Lỗi: '+e.message)}
 }
 function parseCsv(t,d){const R=[];let r=[],c='',q=0;for(let i=0;i<t.length;i++){const ch=t[i];
   if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=0}else c+=ch}
