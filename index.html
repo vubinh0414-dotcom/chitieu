@@ -170,9 +170,9 @@ async function sync(){
   if($('#ss'))cfg();const put=m=>{syncMsg=m;const s=$('#ss');if(s)s.textContent=m};put('Đang đồng bộ…');
   try{const r=await fetch(D.cfg.url+'/messages?after='+D.last,{headers:{Authorization:'Bearer '+D.cfg.token}});
     if(!r.ok)throw new Error(r.status===401?'Sai API token (HTTP 401)':'HTTP '+r.status);const L=await r.json();
-    L.forEach(m=>{if(!D.raw.some(x=>x.id===m.id))D.raw.push(m);D.last=Math.max(D.last,m.id)});save();
-    put('Đã lấy '+L.length+' tin mới (tổng '+D.raw.length+' tin) lúc '+new Date().toLocaleTimeString('vi-VN'));
-  }catch(e){put('Lỗi: '+e.message)}
+    L.forEach(m=>{if(!D.raw.some(x=>x.id===m.id))D.raw.push(m);D.last=Math.max(D.last,m.id)});if(L.length)save();
+    put('Đã lấy '+L.length+' tin mới (tổng '+D.raw.length+' tin) lúc '+new Date().toLocaleTimeString('vi-VN'));return L.length
+  }catch(e){put('Lỗi: '+e.message);return 0}
 }
 function parseCsv(t,d){const R=[];let r=[],c='',q=0;for(let i=0;i<t.length;i++){const ch=t[i];
   if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=0}else c+=ch}
@@ -213,7 +213,16 @@ async function pull(){
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='chitieu-backup.json';a.click()}
 function imp(f){if(!f)return;f.text().then(t=>{try{Object.assign(D,JSON.parse(t));save();view()}catch(e){alert('File lỗi')}})}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-view();(D.cfg.url?sync():Promise.resolve()).then(()=>{view();push()});
+let lastSync=0;
+async function autoSync(){
+  if(!D.cfg.url||Date.now()-lastSync<15000)return;lastSync=Date.now();
+  const n=await sync(),a=document.activeElement;
+  if(n>0&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))view();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoSync()});
+window.addEventListener('pageshow',autoSync);
+setInterval(()=>{if(document.visibilityState==='visible')autoSync()},60000);
+view();autoSync().then(push);
 </script>
 </body>
 </html>
