@@ -46,7 +46,7 @@ nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:10px 2
 <script>
 const $=s=>document.querySelector(s),K='chitieu_v1',uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const mk=(n,i,t)=>({id:uid(),n,i,t});
+const mk=(n,i,t,w)=>({id:uid(),n,i,t,w:w||''});
 const D={cats:[mk('Ăn uống','🍜','out'),mk('Di chuyển','🛵','out'),mk('Mua sắm','🛍️','out'),mk('Hóa đơn','🧾','out'),mk('Giải trí','🎮','out'),mk('Khác','📦','out'),mk('Lương','💰','in')],
  w:[{id:uid(),n:'Cá nhân',i:'👛'},{id:uid(),n:'Công việc',i:'💼'}],rules:[],raw:[],tx:[],ov:{},last:0,cfg:{url:'',token:''}};
 try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s)Object.assign(D,s)}catch(e){}
@@ -55,7 +55,7 @@ if(D.cats.length&&typeof D.cats[0]==='string'){const m={};D.cats=D.cats.map(n=>{
  Object.keys(D.ov).forEach(k=>{if(typeof D.ov[k]==='string')D.ov[k]={cat:m[D.ov[k]]}});
  D.tx=(D.manual||[]).map(x=>({id:uid(),ts:x.ts,amt:-x.amt,cat:m[x.cat],w:D.w[0].id,note:x.note}));delete D.manual}
 let pt,gsMsg='';const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}clearTimeout(pt);pt=setTimeout(push,4000)};
-const C=id=>D.cats.find(c=>c.id===id),Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
+const C=id=>D.cats.find(c=>c.id===id),wi=c=>c.w?D.w.findIndex(x=>x.id===c.w):-1,Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
 const fm=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US')+' ₫';
 const dkey=ts=>new Date(ts).toLocaleDateString('sv');
 const DEF='(\\d{1,3}(?:[.,]\\d{3})+|\\d{5,})\\s*(?:đ|₫|vnd|vnđ)?';
@@ -82,7 +82,7 @@ function rng(p){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),f=(a,b)=>[ne
   if(p==='3m')return[new Date(y,m-2,1).getTime(),new Date(y,m+1,1).getTime()];
   if(p==='year')return[new Date(y,0,1).getTime(),new Date(y+1,0,1).getTime()];
   const[a,b]=p.split('-');return f(+a,+b-1)}
-const co=(sel,t)=>['out','in'].filter(x=>!t||x===t).map(x=>`<optgroup label="${x==='out'?'Chi':'Thu'}">${D.cats.filter(c=>c.t===x).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.i} ${esc(c.n)}</option>`).join('')}</optgroup>`).join('');
+const co=(sel,t,w)=>['out','in'].filter(x=>!t||x===t).map(x=>`<optgroup label="${x==='out'?'Chi':'Thu'}">${D.cats.filter(c=>c.t===x&&(!w||!c.w||c.w===w||c.id===sel)).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.i} ${esc(c.n)}</option>`).join('')}</optgroup>`).join('');
 const wo=sel=>D.w.map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${w.i} ${esc(w.n)}</option>`).join('');
 const row=i=>{const c=C(i.cat);return`<div class="it" onclick="edit('${i.id}')"><div class="ic">${c.i}</div><div class="gr"><b>${esc(c.n)}</b><small>${Wl(i.w).i} ${esc(i.note.slice(0,70))}</small></div><b class="${i.amt<0?'out':'in'}">${fm(i.amt)}</b></div>`};
 const sum=L=>L.reduce((s,i)=>s+i.amt,0);
@@ -99,9 +99,9 @@ function view(){
     h+=wsel+`<div class="mu" style="text-align:center;margin-top:8px">Số dư</div><div class="big">${fm(sum(vis.filter(i=>i.cat))).replace('+','')}</div>`;
     h+=`<div class="chips">${[['prev','Tháng trước'],['this','Tháng này'],['all','Tất cả']].map(([k,l])=>`<button class="${P===k?'on':''}" onclick="P='${k}';view()">${l}</button>`).join('')}<input type="month" style="width:auto" value="${/^\d/.test(P)?P:''}" onchange="P=this.value||'this';view()"></div>`;
     h+=`<div class="c"><div class="r"><span class="mu">Tiền vào</span><b class="in" style="text-align:right">${fm(inn)}</b></div><div class="r"><span class="mu">Tiền ra</span><b class="out" style="text-align:right">${fm(out)}</b></div><div style="text-align:right;border-top:1px solid var(--bd);margin-top:6px;padding-top:6px"><b>${fm(inn+out)}</b></div></div>`;
-    h+=`<div class="r"><input placeholder="🔍 Tìm giao dịch / ghi chú" value="${esc(q)}" onchange="q=this.value;view()"><select onchange="cf=this.value;view()"><option value="">Mọi nhóm</option>${co(cf)}</select></div>`;
+    h+=`<div class="r"><input placeholder="🔍 Tìm giao dịch / ghi chú" value="${esc(q)}" onchange="q=this.value;view()"><select onchange="cf=this.value;view()"><option value="">Mọi nhóm</option>${co(cf,'',W)}</select></div>`;
     if(un_.length)h+=`<div class="c" onclick="un=!un;view()" style="margin-top:8px">⚠️ ${un_.length} tin chưa phân loại ${un?'(ẩn)':'(bấm để xử lý)'}</div>`;
-    if(un)h+=un_.map(i=>`<div class="c"><small class="mu">${new Date(i.ts).toLocaleString('vi-VN')}</small><div>${esc(i.note)}</div><b>${i.abs?i.abs.toLocaleString('en-US')+' ₫':'?'}</b><div class="r"><select id="uc${i.id}"><option value="">Nhóm…</option>${co('')}</select><select id="uw${i.id}">${wo(i.w)}</select></div><div class="r"><button onclick="uApply('${i.id}')">Lưu</button><button class="g" onclick="uRule('${i.id}')">Tạo rule</button><button class="g" onclick="D.ov['${i.id.slice(1)}']={del:1};save();view()">Xóa</button></div></div>`).join('');
+    if(un)h+=un_.map(i=>`<div class="c"><small class="mu">${new Date(i.ts).toLocaleString('vi-VN')}</small><div>${esc(i.note)}</div><b>${i.abs?i.abs.toLocaleString('en-US')+' ₫':'?'}</b><div class="r"><select id="uw${i.id}" onchange="ucRefresh('${i.id}')">${wo(i.w)}</select><select id="uc${i.id}"><option value="">Nhóm…</option>${co('','',i.w)}</select></div><div class="r"><button onclick="uApply('${i.id}')">Lưu</button><button class="g" onclick="uRule('${i.id}')">Tạo rule</button><button class="g" onclick="D.ov['${i.id.slice(1)}']={del:1};save();view()">Xóa</button></div></div>`).join('');
     const g={};L.forEach(i=>(g[dkey(i.ts)]??=[]).push(i));
     h+=Object.keys(g).sort().reverse().map(k=>{const d=new Date(g[k][0].ts);return`<div class="c"><div class="dh"><div class="dn">${String(d.getDate()).padStart(2,'0')}</div><div><b>${d.toLocaleDateString('vi-VN',{weekday:'long'})}</b><br><small class="mu">tháng ${d.getMonth()+1} ${d.getFullYear()}</small></div><b class="rt">${fm(sum(g[k]))}</b></div>${g[k].map(row).join('')}</div>`}).join('')||'<p class="mu" style="text-align:center">Không có giao dịch</p>';
   }
@@ -117,26 +117,29 @@ function view(){
       h+=`<div class="c"><h2>${t==='out'?'Chi theo nhóm':'Thu theo nhóm'}</h2>${E.map(([id,v])=>`<div class="it" onclick="cf='${id}';P='${rp}';tab='home';view()"><div class="ic">${C(id).i}</div><div class="gr"><div class="r"><span>${esc(C(id).n)}</span><b class="f0 ${t}">${v.toLocaleString('en-US')} ₫</b></div><div class="pb" style="width:${v/T*100}%;background:var(--${t})"></div></div></div>`).join('')||'<span class="mu">Không có</span>'}</div>`}
   }
   if(tab==='rules'){
-    h+=`<div class="c"><h2>Thêm rule</h2><input id="rm" placeholder="Từ khóa hoặc regex (vd: grab)"><label class="r"><input type="checkbox" id="rx" style="width:auto;flex:none"> dùng regex</label><div class="r"><select id="rc">${co('')}</select><select id="rw">${wo('')}</select></div><input id="ra" placeholder="Regex bóc số tiền (trống = mặc định)"><button onclick="addRule()">Thêm</button></div>`;
+    h+=`<div class="c"><h2>Thêm rule</h2><input id="rm" placeholder="Từ khóa hoặc regex (vd: grab)"><label class="r"><input type="checkbox" id="rx" style="width:auto;flex:none"> dùng regex</label><div class="r"><select id="rw" onchange="rcRefresh()">${wo('')}</select><select id="rc">${co('','',D.w[0].id)}</select></div><input id="ra" placeholder="Regex bóc số tiền (trống = mặc định)"><button onclick="addRule()">Thêm</button></div>`;
     h+=`<div class="c"><h2>Test</h2><textarea id="tt" rows="3" placeholder="Dán 1 tin mẫu vào đây"></textarea><button class="g" onclick="runTest()">Thử</button><div>${testRes}</div></div>`;
     h+=`<div class="c"><h2>Rule (khớp từ trên xuống)</h2>${D.rules.map((r,i)=>`<div class="it"><div class="ic">${(C(r.cat)||{i:'❔'}).i}</div><div class="gr"><b>${esc(r.m)}</b>${r.rx?' · regex':''}<small>${(C(r.cat)||{n:'?'}).n} · ${Wl(r.w).i} ${esc(Wl(r.w).n)} · ${r.amt?esc(r.amt):'số tiền mặc định'}</small></div><button class="g" onclick="mv(${i},-1)">↑</button><button class="g" onclick="mv(${i},1)">↓</button><button class="g" onclick="D.rules.splice(${i},1);save();view()">✕</button></div>`).join('')||'<span class="mu">Chưa có rule</span>'}</div>`;
   }
   if(tab==='set'){
     h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="sync().then(view)">Đồng bộ ngay</button></div><small id="ss" class="mu"></small></div>`;
     h+=`<div class="c"><h2>Ví</h2>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
-    h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon</small>${D.cats.map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:72px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out'));save();view()">＋ Thêm nhóm</button></div>`;
+    h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon. Cột ví: chọn ví để nhóm chỉ hiện ở ví đó, "Mọi ví" thì dùng chung.</small>${[...D.cats].sort((a,b)=>wi(a)-wi(b)).map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:70px" onchange="up(D.cats,'${c.id}','w',this.value)"><option value="">Mọi ví</option>${D.w.map(w=>`<option value="${w.id}" ${c.w===w.id?'selected':''}>${w.i}</option>`).join('')}</select><select class="f0" style="width:62px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out',W));save();view()">＋ Thêm nhóm</button></div>`;
     const G=D.cfg.gs||{};
     h+=`<div class="c"><h2>Sao lưu Google Sheet</h2><small class="mu">Tự đẩy lên mỗi lần mở app và sau mỗi lần sửa dữ liệu</small><input id="gu" placeholder="URL Apps Script (…/exec)" value="${esc(G.url||'')}"><input id="gt" type="password" placeholder="Token (trùng TOKEN trong script)" value="${esc(G.token||'')}"><div class="r"><button onclick="gsCfg();push()">Lưu &amp; sao lưu</button><button class="g" onclick="pull()">Khôi phục từ Sheet</button></div><small id="gm" class="mu">${esc(gsMsg)}</small></div>`;
     h+=`<div class="c"><h2>Nhập / xuất</h2><div class="r"><button onclick="$('#fc').click()">Nhập CSV cũ</button><button class="g" onclick="exp()">Backup</button><button class="g" onclick="$('#fi').click()">Khôi phục</button></div><input id="fc" type="file" accept=".csv,.txt" hidden onchange="impCsv(this.files[0])"><input id="fi" type="file" accept=".json" hidden onchange="imp(this.files[0])"><div id="im" class="mu"></div></div>`;
   }
   $('#app').innerHTML=h;
 }
+function fcRefresh(sel){$('#fc2').innerHTML='<option value="">Chọn nhóm…</option>'+co(sel,'',$('#fw').value)}
+function ucRefresh(id){$('#uc'+id).innerHTML='<option value="">Nhóm…</option>'+co('','',$('#uw'+id).value)}
+function rcRefresh(){$('#rc').innerHTML=co('','',$('#rw').value)}
 function up(arr,id,k,v){arr.find(x=>x.id===id)[k]=v;save()}
 function delC(id){if((D.tx.some(x=>x.cat===id)||D.rules.some(r=>r.cat===id))&&!confirm('Nhóm đang được dùng. Vẫn xóa?'))return;D.cats=D.cats.filter(c=>c.id!==id);save();view()}
 function delW(id){if(D.w.length<2)return alert('Phải còn ít nhất 1 ví');if((D.tx.some(x=>x.w===id)||D.rules.some(r=>r.w===id))&&!confirm('Ví đang được dùng. Vẫn xóa?'))return;D.w=D.w.filter(w=>w.id!==id);save();view()}
 function edit(id){
   const t=id?items().find(x=>x.id===id):{ts:Date.now(),amt:0,cat:'',w:W||D.w[0].id,note:''};
-  $('#md').innerHTML=`<div><h2>${id?'Sửa giao dịch':'Thêm giao dịch'}</h2><input id="fa" type="number" inputmode="numeric" placeholder="Số tiền" value="${Math.abs(t.amt)||''}"><select id="fc2"><option value="">Chọn nhóm…</option>${co(t.cat)}</select><select id="fw">${wo(t.w)}</select><input id="fd" type="date" value="${dkey(t.ts)}"><input id="fn" placeholder="Ghi chú" value="${esc(t.note)}"><div class="r"><button onclick="sv('${id||''}')">Lưu</button>${id?`<button class="g" onclick="del('${id}')">Xóa</button>`:''}<button class="g" onclick="$('#md').style.display='none'">Đóng</button></div></div>`;
+  $('#md').innerHTML=`<div><h2>${id?'Sửa giao dịch':'Thêm giao dịch'}</h2><input id="fa" type="number" inputmode="numeric" placeholder="Số tiền" value="${Math.abs(t.amt)||''}"><select id="fw" onchange="fcRefresh('')">${wo(t.w)}</select><select id="fc2"><option value="">Chọn nhóm…</option>${co(t.cat,'',t.w)}</select><input id="fd" type="date" value="${dkey(t.ts)}"><input id="fn" placeholder="Ghi chú" value="${esc(t.note)}"><div class="r"><button onclick="sv('${id||''}')">Lưu</button>${id?`<button class="g" onclick="del('${id}')">Xóa</button>`:''}<button class="g" onclick="$('#md').style.display='none'">Đóng</button></div></div>`;
   $('#md').style.display='flex';
 }
 function sv(id){
@@ -181,7 +184,7 @@ async function impCsv(f){
   for(const r of R.slice(1)){
     const s=(r[iD]||'').trim(),m=s.match(/^(\d+)\/(\d+)\/(\d+)/),ts=m?new Date(+m[3],+m[2]-1,+m[1],12).getTime():new Date(s).getTime(),amt=parseFloat(String(r[iA]||'').replace(/,/g,''));
     if(!ts||!amt){skip++;continue}
-    const c=by(D.cats,iC<0?'Khác':r[iC]||'Khác',n=>mk(n,'📁',amt<0?'out':'in')),w=(iW>=0&&by(D.w,r[iW],n=>({id:uid(),n,i:'👛'})))||D.w[0],note=(iN>=0?r[iN]:'')||'',k=[ts,amt,c.id,w.id,note].join('|');
+    const w=(iW>=0&&by(D.w,r[iW],n=>({id:uid(),n,i:'👛'})))||D.w[0],cn=(iC<0?'Khác':r[iC]||'Khác').trim(),c=D.cats.find(x=>x.n.toLowerCase()===cn.toLowerCase()&&(!x.w||x.w===w.id))||(D.cats.push(mk(cn,'📁',amt<0?'out':'in',w.id)),D.cats[D.cats.length-1]),note=(iN>=0?r[iN]:'')||'',k=[ts,amt,c.id,w.id,note].join('|');
     if(seen.has(k)){skip++;continue}D.tx.push({id:uid(),ts,amt,cat:c.id,w:w.id,note,k});add++}
   save();view();$('#im').textContent=`Đã nhập ${add} giao dịch, bỏ qua ${skip} dòng (trùng hoặc lỗi)`;
 }
