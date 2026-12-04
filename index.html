@@ -60,7 +60,7 @@ const fm=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US')+' ₫';
 const dkey=ts=>new Date(ts).toLocaleDateString('sv');
 const DEF='(\\d{1,3}(?:[.,]\\d{3})+|\\d{5,})\\s*(?:đ|₫|vnd|vnđ)?';
 const num=s=>+String(s).replace(/[.,]/g,'')||0;
-let tab='home',P='this',W='',q='',cf='',un=0,rp='this',testRes='';
+let tab='home',P='this',W=(D.w.some(w=>w.id===D.dw)?D.dw:''),q='',cf='',un=0,rp='this',testRes='';
 
 function classify(t){
   for(const r of D.rules){try{
@@ -123,7 +123,7 @@ function view(){
   }
   if(tab==='set'){
     h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="sync().then(view)">Đồng bộ ngay</button></div><small id="ss" class="mu"></small></div>`;
-    h+=`<div class="c"><h2>Ví</h2>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
+    h+=`<div class="c"><h2>Ví</h2><div class="r"><span class="f0">Mở app ở:</span><select onchange="D.dw=this.value;save()"><option value="">🌐 Tất cả ví</option>${wo(D.dw)}</select></div>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
     h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon. Cột ví: chọn ví để nhóm chỉ hiện ở ví đó, "Mọi ví" thì dùng chung.</small>${[...D.cats].sort((a,b)=>wi(a)-wi(b)).map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:70px" onchange="up(D.cats,'${c.id}','w',this.value)"><option value="">Mọi ví</option>${D.w.map(w=>`<option value="${w.id}" ${c.w===w.id?'selected':''}>${w.i}</option>`).join('')}</select><select class="f0" style="width:62px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out',W));save();view()">＋ Thêm nhóm</button></div>`;
     const G=D.cfg.gs||{};
     h+=`<div class="c"><h2>Sao lưu Google Sheet</h2><small class="mu">Tự đẩy lên mỗi lần mở app và sau mỗi lần sửa dữ liệu</small><input id="gu" placeholder="URL Apps Script (…/exec)" value="${esc(G.url||'')}"><input id="gt" type="password" placeholder="Token (trùng TOKEN trong script)" value="${esc(G.token||'')}"><div class="r"><button onclick="gsCfg();push()">Lưu &amp; sao lưu</button><button class="g" onclick="pull()">Khôi phục từ Sheet</button></div><small id="gm" class="mu">${esc(gsMsg)}</small></div>`;
