@@ -59,18 +59,21 @@ let pt,gsMsg='',syncMsg='',stMsg='',sBusy=0;const save=()=>{stamp();try{localSto
 const C=id=>D.cats.find(c=>c.id===id),Cs=id=>C(id)||{n:'(nhóm đã xóa)',i:'❔',t:'out'},wi=c=>c.w?D.w.findIndex(x=>x.id===c.w):-1,Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
 const fm=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US')+' ₫';
 const dkey=ts=>new Date(ts).toLocaleDateString('sv');
-const DEF='(\\d{1,3}(?:[.,]\\d{3})+|\\d{5,})\\s*(?:đ|₫|vnd|vnđ)?';
+const DEF='(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,9}(?=\\s*(?:đ|₫|vnd|vnđ)))';
+const SGN=/(?:^|[^\d])[+\-]\s*(\d{1,3}(?:[.,]\d{3})+|\d+)/;
 const num=s=>+String(s).replace(/[.,]/g,'')||0;
+function getAmt(t,custom){
+  if(custom){const a=t.match(new RegExp(custom,'i'));return a?num(a[1]||a[0]):0}
+  const a=t.match(SGN)||t.match(new RegExp(DEF,'i'));return a?num(a[1]):0}
 let tab='home',P='this',W=(D.w.some(w=>w.id===D.dw)?D.dw:''),q='',cf='',un=0,rp='this',testRes='';
 
 function classify(t){
   for(const r of D.rules){try{
     const ok=r.rx?new RegExp(r.m,'i').test(t):t.toLowerCase().includes(r.m.toLowerCase());
     if(!ok)continue;
-    const a=t.match(new RegExp(r.amt||DEF,'i'));
-    return{cat:r.cat,w:r.w,amt:a?num(a[1]||a[0]):0,rule:r.m};
+    return{cat:r.cat,w:r.w,amt:getAmt(t,r.amt),rule:r.m};
   }catch(e){}}
-  const a=t.match(new RegExp(DEF,'i'));return{cat:null,amt:a?num(a[1]):0};
+  return{cat:null,amt:getAmt(t)};
 }
 function items(){
   const a=D.raw.filter(m=>!(D.ov[m.id]||{}).del).map(m=>{
