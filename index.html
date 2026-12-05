@@ -50,7 +50,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const mk=(n,i,t,w)=>({id:uid(),n,i,t,w:w||''});
 const D={cats:[mk('Ăn uống','🍜','out'),mk('Di chuyển','🛵','out'),mk('Mua sắm','🛍️','out'),mk('Hóa đơn','🧾','out'),mk('Giải trí','🎮','out'),mk('Khác','📦','out'),mk('Lương','💰','in')],
  w:[{id:uid(),n:'Cá nhân',i:'👛'},{id:uid(),n:'Công việc',i:'💼'}],rules:[],raw:[],tx:[],ov:{},sig:{},pu:{},tomb:{},last:0,cfg:{url:'',token:''}};
-try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s)Object.assign(D,s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s)Object.assign(D,s);else for(const k of['cats','w','rules'])D.sig[k]=JSON.stringify(D[k])}catch(e){}
 if(D.cats.length&&typeof D.cats[0]==='string'){const m={};D.cats=D.cats.map(n=>{const o=mk(n,'📁','out');m[n]=o.id;return o});
  D.rules.forEach(r=>{r.cat=m[r.cat]||r.cat;r.w=r.w||D.w[0].id});
  Object.keys(D.ov).forEach(k=>{if(typeof D.ov[k]==='string')D.ov[k]={cat:m[D.ov[k]]}});
@@ -130,7 +130,7 @@ function view(){
   }
   if(tab==='set'){
     h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="fullSync()">Đồng bộ ngay</button></div><small id="ss" class="mu">${esc(syncMsg)}</small></div>`;
-    h+=`<div class="c"><h2>Đồng bộ 2 máy</h2><small class="mu">Dùng chung URL Worker và token ở trên. Trên máy thứ hai, bấm nút dưới trước để lấy dữ liệu về.</small><button class="g" onclick="pullState()">Lấy dữ liệu chung về máy này</button><br><small id="sm" class="mu">${esc(stMsg)}</small></div>`;
+    h+=`<div class="c"><h2>Đồng bộ 2 máy</h2><small class="mu">Dùng chung URL Worker và token ở trên. Trên máy thứ hai, bấm nút dưới trước để lấy dữ liệu về.</small><div class="r"><button class="g" onclick="pullState()">Lấy dữ liệu chung về máy này</button><button class="g" onclick="forcePush()">Dùng máy này làm chuẩn</button></div><small id="sm" class="mu">${esc(stMsg)}</small></div>`;
     h+=`<div class="c"><h2>Ví</h2><div class="r"><span class="f0">Mở app ở:</span><select onchange="D.dw=this.value;save()"><option value="">🌐 Tất cả ví</option>${wo(D.dw)}</select></div>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
     h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon. Cột ví: chọn ví để nhóm chỉ hiện ở ví đó, "Mọi ví" thì dùng chung.</small>${[...D.cats].sort((a,b)=>wi(a)-wi(b)).map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:70px" onchange="up(D.cats,'${c.id}','w',this.value)"><option value="">Mọi ví</option>${D.w.map(w=>`<option value="${w.id}" ${c.w===w.id?'selected':''}>${w.i}</option>`).join('')}</select><select class="f0" style="width:62px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out',W));save();view()">＋ Thêm nhóm</button></div>`;
     const G=D.cfg.gs||{};
@@ -186,6 +186,7 @@ function pullState(){ask('Ghi đè dữ liệu máy này bằng dữ liệu chun
     if(!m.pc)return toast('Chưa có dữ liệu chung trên Worker');
     applyState(m);stMsg='Đã lấy dữ liệu chung';view();
   }catch(e){toast('Lỗi: '+e.message)}})}
+function forcePush(){ask('Dùng nhóm, ví, rule của máy này làm chuẩn và ghi đè máy kia?',async()=>{const n=Date.now();['cats','w','rules'].forEach(k=>D.pu[k]=n);save();await syncState();view()})}
 async function fullSync(){cfg();await syncState();await sync();view()}
 function up(arr,id,k,v){arr.find(x=>x.id===id)[k]=v;save()}
 function delC(id){if((D.tx.some(x=>x.cat===id)||D.rules.some(r=>r.cat===id))&&!confirm('Nhóm đang được dùng. Vẫn xóa?'))return;D.cats=D.cats.filter(c=>c.id!==id);save();view()}
