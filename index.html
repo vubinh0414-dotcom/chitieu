@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
-<title>Chi tiêu</title>
+<title>Piggy</title>
+<meta name="apple-mobile-web-app-title" content="Piggy">
 <style>
 :root{--bg:#000;--card:#1c1c1e;--tx:#fff;--mu:#8e8e93;--ac:#4caf50;--bd:#2c2c2e;--in:#4a90ff;--out:#ff5a4f}
 @media(prefers-color-scheme:light){:root{--bg:#f2f2f7;--card:#fff;--tx:#111;--bd:#e5e5ea;--mu:#6b6b70}}
@@ -48,14 +49,14 @@ const $=s=>document.querySelector(s),K='chitieu_v1',uid=()=>Math.random().toStri
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mk=(n,i,t,w)=>({id:uid(),n,i,t,w:w||''});
 const D={cats:[mk('Ăn uống','🍜','out'),mk('Di chuyển','🛵','out'),mk('Mua sắm','🛍️','out'),mk('Hóa đơn','🧾','out'),mk('Giải trí','🎮','out'),mk('Khác','📦','out'),mk('Lương','💰','in')],
- w:[{id:uid(),n:'Cá nhân',i:'👛'},{id:uid(),n:'Công việc',i:'💼'}],rules:[],raw:[],tx:[],ov:{},last:0,cfg:{url:'',token:''}};
+ w:[{id:uid(),n:'Cá nhân',i:'👛'},{id:uid(),n:'Công việc',i:'💼'}],rules:[],raw:[],tx:[],ov:{},sig:{},pu:{},tomb:{},last:0,cfg:{url:'',token:''}};
 try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s)Object.assign(D,s)}catch(e){}
 if(D.cats.length&&typeof D.cats[0]==='string'){const m={};D.cats=D.cats.map(n=>{const o=mk(n,'📁','out');m[n]=o.id;return o});
  D.rules.forEach(r=>{r.cat=m[r.cat]||r.cat;r.w=r.w||D.w[0].id});
  Object.keys(D.ov).forEach(k=>{if(typeof D.ov[k]==='string')D.ov[k]={cat:m[D.ov[k]]}});
  D.tx=(D.manual||[]).map(x=>({id:uid(),ts:x.ts,amt:-x.amt,cat:m[x.cat],w:D.w[0].id,note:x.note}));delete D.manual}
-let pt,gsMsg='',syncMsg='';const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}clearTimeout(pt);pt=setTimeout(push,4000)};
-const C=id=>D.cats.find(c=>c.id===id),wi=c=>c.w?D.w.findIndex(x=>x.id===c.w):-1,Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
+let pt,gsMsg='',syncMsg='',stMsg='',sBusy=0;const save=()=>{stamp();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}clearTimeout(pt);pt=setTimeout(()=>{push();syncState()},4000)};
+const C=id=>D.cats.find(c=>c.id===id),Cs=id=>C(id)||{n:'(nhóm đã xóa)',i:'❔',t:'out'},wi=c=>c.w?D.w.findIndex(x=>x.id===c.w):-1,Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
 const fm=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US')+' ₫';
 const dkey=ts=>new Date(ts).toLocaleDateString('sv');
 const DEF='(\\d{1,3}(?:[.,]\\d{3})+|\\d{5,})\\s*(?:đ|₫|vnd|vnđ)?';
@@ -87,7 +88,7 @@ function rng(p){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),f=(a,b)=>[ne
   const[a,b]=p.split('-');return f(+a,+b-1)}
 const co=(sel,t,w)=>['out','in'].filter(x=>!t||x===t).map(x=>`<optgroup label="${x==='out'?'Chi':'Thu'}">${D.cats.filter(c=>c.t===x&&(!w||!c.w||c.w===w||c.id===sel)).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.i} ${esc(c.n)}</option>`).join('')}</optgroup>`).join('');
 const wo=sel=>D.w.map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${w.i} ${esc(w.n)}</option>`).join('');
-const row=i=>{const c=C(i.cat);return`<div class="it" onclick="edit('${i.id}')"><div class="ic">${c.i}</div><div class="gr"><b>${esc(c.n)}</b><small>${Wl(i.w).i} ${esc(i.note.slice(0,70))}</small></div><b class="${i.amt<0?'out':'in'}">${fm(i.amt)}</b></div>`};
+const row=i=>{const c=Cs(i.cat);return`<div class="it" onclick="edit('${i.id}')"><div class="ic">${c.i}</div><div class="gr"><b>${esc(c.n)}</b><small>${Wl(i.w).i} ${esc(i.note.slice(0,70))}</small></div><b class="${i.amt<0?'out':'in'}">${fm(i.amt)}</b></div>`};
 function perOpts(cur){const y0=new Date().getFullYear(),all=D.tx.map(t=>new Date(t.ts).getFullYear()).concat(D.raw.map(m=>new Date(m.ts).getFullYear())),mn=Math.min(y0,...all),ys=[];for(let y=y0;y>=mn;y--)ys.push(y);
   const o=(v,l)=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`;
   return`<optgroup label="Năm">${ys.map(y=>o('Y'+y,'Năm '+y)).join('')}</optgroup><optgroup label="Quý">${ys.map(y=>[4,3,2,1].map(q=>o('Q'+y+'-'+q,'Quý '+q+'/'+y)).join('')).join('')}</optgroup>`}
@@ -100,7 +101,7 @@ function view(){
   const wsel=`<select class="pill" onchange="W=this.value;view()"><option value="">🌐 Tất cả ví</option>${D.w.map(w=>`<option value="${w.id}" ${w.id===W?'selected':''}>${w.i} ${esc(w.n)}</option>`).join('')}</select>`;
   if(tab==='home'){
     const un_=vis.filter(i=>!i.cat),[a,b]=rng(P);
-    const L=vis.filter(i=>i.cat&&i.ts>=a&&i.ts<b&&(!cf||i.cat===cf)&&(!q||(i.note+C(i.cat).n).toLowerCase().includes(q.toLowerCase())));
+    const L=vis.filter(i=>i.cat&&i.ts>=a&&i.ts<b&&(!cf||i.cat===cf)&&(!q||(i.note+Cs(i.cat).n).toLowerCase().includes(q.toLowerCase())));
     const inn=sum(L.filter(i=>i.amt>0)),out=sum(L.filter(i=>i.amt<0));
     h+=wsel+`<div class="mu" style="text-align:center;margin-top:8px">Số dư</div><div class="big">${fm(sum(vis.filter(i=>i.cat))).replace('+','')}</div>`;
     h+=`<div class="chips">${[['prev','Tháng trước'],['this','Tháng này'],['q','Quý này'],['year','Năm nay'],['all','Tất cả']].map(([k,l])=>`<button class="${P===k?'on':''}" onclick="P='${k}';view()">${l}</button>`).join('')}<input type="month" style="width:auto" value="${/^\d/.test(P)?P:''}" onchange="P=this.value||'this';view()"><select style="width:auto" onchange="P=this.value||'this';view()"><option value="">Quý / Năm…</option>${perOpts(P)}</select></div>`;
@@ -118,9 +119,9 @@ function view(){
     h+=wsel+`<div class="r" style="margin-top:8px"><select onchange="rp=this.value;view()">${[['this','Tháng này'],['prev','Tháng trước'],['q','Quý này'],['3m','3 tháng gần đây'],['year','Năm nay'],['all','Tất cả']].map(([k,l])=>`<option value="${k}" ${rp===k?'selected':''}>${l}</option>`).join('')}${/^[\dQY]/.test(rp)?`<option selected value="${rp}">${rp}</option>`:''}</select><input type="month" onchange="rp=this.value||'this';view()"><select onchange="rp=this.value||'this';view()"><option value="">Quý / Năm…</option>${perOpts(rp)}</select></div>`;
     h+=`<div class="c"><div class="r"><div><span class="mu">Thu</span><br><b class="in">${fm(sum(L.filter(i=>i.amt>0)))}</b></div><div><span class="mu">Chi</span><br><b class="out">${fm(sum(L.filter(i=>i.amt<0)))}</b></div><div><span class="mu">Chênh lệch</span><br><b>${fm(sum(L))}</b></div></div></div>`;
     h+=`<div class="c"><div class="bars">${ks.map(k=>`<div class="bk"><div class="bb"><i style="height:${bk[k].in/mx*100}%;background:var(--in)"></i><i style="height:${bk[k].out/mx*100}%;background:var(--out)"></i></div><small class="mu">${k}</small></div>`).join('')||'<span class="mu">Chưa có dữ liệu</span>'}</div></div>`;
-    for(const t of['out','in']){const by={};L.filter(i=>C(i.cat).t===t).forEach(i=>by[i.cat]=(by[i.cat]||0)+Math.abs(i.amt));
+    for(const t of['out','in']){const by={};L.filter(i=>Cs(i.cat).t===t).forEach(i=>by[i.cat]=(by[i.cat]||0)+Math.abs(i.amt));
       const E=Object.entries(by).sort((x,y)=>y[1]-x[1]),T=E.reduce((s,x)=>s+x[1],0);
-      h+=`<div class="c"><h2>${t==='out'?'Chi theo nhóm':'Thu theo nhóm'}</h2>${E.map(([id,v])=>`<div class="it" onclick="cf='${id}';P='${rp}';tab='home';view()"><div class="ic">${C(id).i}</div><div class="gr"><div class="r"><span>${esc(C(id).n)}</span><b class="f0 ${t}">${v.toLocaleString('en-US')} ₫</b></div><div class="pb" style="width:${v/T*100}%;background:var(--${t})"></div></div></div>`).join('')||'<span class="mu">Không có</span>'}</div>`}
+      h+=`<div class="c"><h2>${t==='out'?'Chi theo nhóm':'Thu theo nhóm'}</h2>${E.map(([id,v])=>`<div class="it" onclick="cf='${id}';P='${rp}';tab='home';view()"><div class="ic">${Cs(id).i}</div><div class="gr"><div class="r"><span>${esc(Cs(id).n)}</span><b class="f0 ${t}">${v.toLocaleString('en-US')} ₫</b></div><div class="pb" style="width:${v/T*100}%;background:var(--${t})"></div></div></div>`).join('')||'<span class="mu">Không có</span>'}</div>`}
   }
   if(tab==='rules'){
     h+=`<div class="c"><h2>Thêm rule</h2><input id="rm" placeholder="Từ khóa hoặc regex (vd: grab)"><label class="r"><input type="checkbox" id="rx" style="width:auto;flex:none"> dùng regex</label><div class="r"><select id="rw" onchange="rcRefresh()">${wo('')}</select><select id="rc">${co('','',D.w[0].id)}</select></div><input id="ra" placeholder="Regex bóc số tiền (trống = mặc định)"><button onclick="addRule()">Thêm</button></div>`;
@@ -128,7 +129,8 @@ function view(){
     h+=`<div class="c"><h2>Rule (khớp từ trên xuống)</h2>${D.rules.map((r,i)=>`<div class="it"><div class="ic">${(C(r.cat)||{i:'❔'}).i}</div><div class="gr"><b>${esc(r.m)}</b>${r.rx?' · regex':''}<small>${(C(r.cat)||{n:'?'}).n} · ${Wl(r.w).i} ${esc(Wl(r.w).n)} · ${r.amt?esc(r.amt):'số tiền mặc định'}</small></div><button class="g" onclick="mv(${i},-1)">↑</button><button class="g" onclick="mv(${i},1)">↓</button><button class="g" onclick="D.rules.splice(${i},1);save();view()">✕</button></div>`).join('')||'<span class="mu">Chưa có rule</span>'}</div>`;
   }
   if(tab==='set'){
-    h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="sync().then(view)">Đồng bộ ngay</button></div><small id="ss" class="mu">${esc(syncMsg)}</small></div>`;
+    h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="fullSync()">Đồng bộ ngay</button></div><small id="ss" class="mu">${esc(syncMsg)}</small></div>`;
+    h+=`<div class="c"><h2>Đồng bộ 2 máy</h2><small class="mu">Dùng chung URL Worker và token ở trên. Trên máy thứ hai, bấm nút dưới trước để lấy dữ liệu về.</small><button class="g" onclick="pullState()">Lấy dữ liệu chung về máy này</button><br><small id="sm" class="mu">${esc(stMsg)}</small></div>`;
     h+=`<div class="c"><h2>Ví</h2><div class="r"><span class="f0">Mở app ở:</span><select onchange="D.dw=this.value;save()"><option value="">🌐 Tất cả ví</option>${wo(D.dw)}</select></div>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
     h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon. Cột ví: chọn ví để nhóm chỉ hiện ở ví đó, "Mọi ví" thì dùng chung.</small>${[...D.cats].sort((a,b)=>wi(a)-wi(b)).map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:70px" onchange="up(D.cats,'${c.id}','w',this.value)"><option value="">Mọi ví</option>${D.w.map(w=>`<option value="${w.id}" ${c.w===w.id?'selected':''}>${w.i}</option>`).join('')}</select><select class="f0" style="width:62px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out',W));save();view()">＋ Thêm nhóm</button></div>`;
     const G=D.cfg.gs||{};
@@ -137,15 +139,60 @@ function view(){
   }
   $('#app').innerHTML=h;
 }
-function fcRefresh(sel){$('#fc2').innerHTML='<option value="">Chọn nhóm…</option>'+co(sel,'',$('#fw').value)}
+function suggest(){
+  const c=$('#fc2'),h=$('#fh');if(!c||c.dataset.m)return;
+  const a=Math.abs(+$('#fa').value),w=$('#fw').value,cnt={},ord=[];
+  if(a)items().filter(i=>i.cat&&Math.abs(i.amt)===a&&i.w===w).forEach(i=>{if(!cnt[i.cat]){cnt[i.cat]=0;ord.push(i.cat)}cnt[i.cat]++});
+  const best=ord.sort((x,y)=>cnt[y]-cnt[x])[0];
+  if(best&&cnt[best]>=2&&c.querySelector('option[value="'+best+'"]')){c.value=best;c.dataset.auto='1';const k=Cs(best);h.textContent='💡 Gợi ý '+k.i+' '+k.n+' (đã chọn '+cnt[best]+' lần với số tiền này)'}
+  else if(c.dataset.auto){c.value='';delete c.dataset.auto;h.textContent=''}
+}
+function fcRefresh(sel){delete $('#fc2').dataset.m;$('#fc2').innerHTML='<option value="">Chọn nhóm…</option>'+co(sel,'',$('#fw').value)}
 function ucRefresh(id){$('#uc'+id).innerHTML='<option value="">Nhóm…</option>'+co('','',$('#uw'+id).value)}
 function rcRefresh(){$('#rc').innerHTML=co('','',$('#rw').value)}
+function toast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--card);border:1px solid var(--bd);padding:10px 16px;border-radius:12px;z-index:20;max-width:90%';document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function ask(msg,fn,def){const m=$('#md'),t=def!==undefined;m.innerHTML=`<div><h2>${esc(msg)}</h2>${t?`<input id="ai" value="${esc(def)}">`:''}<div class="r"><button id="ay">OK</button><button class="g" onclick="$('#md').style.display='none'">Hủy</button></div></div>`;m.style.display='flex';$('#ay').onclick=()=>{const v=t?$('#ai').value:true;m.style.display='none';fn(v)}}
+const sg=x=>JSON.stringify({...x,u:0});
+function stamp(){
+  const now=Date.now();
+  for(const k of['cats','w','rules']){const j=JSON.stringify(D[k]);if(D.sig[k]!==j){D.sig[k]=j;D.pu[k]=now}}
+  const st=D.sig.tx||{},nt={};
+  D.tx.forEach(t=>{const j=sg(t);nt[t.id]=j;if(st[t.id]!==j)t.u=now});
+  Object.keys(st).forEach(id=>{if(!(id in nt))D.tomb[id]=now});D.sig.tx=nt;
+  const so=D.sig.ov||{},no={};
+  Object.entries(D.ov).forEach(([k,v])=>{const j=sg(v);no[k]=j;if(so[k]!==j)v.u=now});D.sig.ov=no;
+}
+const buildState=()=>({pc:{cats:{v:D.cats,u:D.pu.cats||0},w:{v:D.w,u:D.pu.w||0},rules:{v:D.rules,u:D.pu.rules||0}},tx:Object.fromEntries(D.tx.map(t=>[t.id,t])),tomb:D.tomb,ov:D.ov});
+function applyState(m){
+  if(!m||!m.pc)return;
+  for(const k of['cats','w','rules'])if(m.pc[k]&&m.pc[k].v){D[k]=m.pc[k].v;D.pu[k]=m.pc[k].u;D.sig[k]=JSON.stringify(D[k])}
+  D.tx=Object.values(m.tx||{});D.sig.tx=Object.fromEntries(D.tx.map(t=>[t.id,sg(t)]));
+  D.tomb=m.tomb||{};D.ov=m.ov||{};D.sig.ov=Object.fromEntries(Object.entries(D.ov).map(([k,v])=>[k,sg(v)]));
+  try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}
+}
+const sg2=()=>JSON.stringify([D.cats,D.w,D.rules,D.tx,D.ov]);
+async function syncState(){
+  if(!D.cfg.url||sBusy)return false;sBusy=1;
+  try{stamp();const b4=sg2();
+    const r=await fetch(D.cfg.url+'/state',{method:'POST',headers:{Authorization:'Bearer '+D.cfg.token,'Content-Type':'application/json'},body:JSON.stringify(buildState())});
+    if(!r.ok)throw new Error(r.status===401?'Sai API token':'HTTP '+r.status);
+    applyState(await r.json());stMsg='Đồng bộ 2 máy lúc '+new Date().toLocaleTimeString('vi-VN');return sg2()!==b4;
+  }catch(e){stMsg='Lỗi đồng bộ 2 máy: '+e.message;return false}
+  finally{sBusy=0;const m=$('#sm');if(m)m.textContent=stMsg}
+}
+function pullState(){ask('Ghi đè dữ liệu máy này bằng dữ liệu chung?',async()=>{
+  try{const r=await fetch(D.cfg.url+'/state',{headers:{Authorization:'Bearer '+D.cfg.token}});
+    if(!r.ok)throw new Error('HTTP '+r.status);const m=await r.json();
+    if(!m.pc)return toast('Chưa có dữ liệu chung trên Worker');
+    applyState(m);stMsg='Đã lấy dữ liệu chung';view();
+  }catch(e){toast('Lỗi: '+e.message)}})}
+async function fullSync(){cfg();await syncState();await sync();view()}
 function up(arr,id,k,v){arr.find(x=>x.id===id)[k]=v;save()}
 function delC(id){if((D.tx.some(x=>x.cat===id)||D.rules.some(r=>r.cat===id))&&!confirm('Nhóm đang được dùng. Vẫn xóa?'))return;D.cats=D.cats.filter(c=>c.id!==id);save();view()}
 function delW(id){if(D.w.length<2)return alert('Phải còn ít nhất 1 ví');if((D.tx.some(x=>x.w===id)||D.rules.some(r=>r.w===id))&&!confirm('Ví đang được dùng. Vẫn xóa?'))return;D.w=D.w.filter(w=>w.id!==id);save();view()}
 function edit(id){
   const t=id?items().find(x=>x.id===id):{ts:Date.now(),amt:0,cat:'',w:W||D.w[0].id,note:''};
-  $('#md').innerHTML=`<div><h2>${id?'Sửa giao dịch':'Thêm giao dịch'}</h2><input id="fa" type="number" inputmode="numeric" placeholder="Số tiền" value="${Math.abs(t.amt)||''}"><select id="fw" onchange="fcRefresh('')">${wo(t.w)}</select><select id="fc2"><option value="">Chọn nhóm…</option>${co(t.cat,'',t.w)}</select><input id="fd" type="date" value="${dkey(t.ts)}"><input id="fn" placeholder="Ghi chú" value="${esc(t.note)}"><div class="r"><button onclick="sv('${id||''}')">Lưu</button>${id?`<button class="g" onclick="del('${id}')">Xóa</button>`:''}<button class="g" onclick="$('#md').style.display='none'">Đóng</button></div></div>`;
+  $('#md').innerHTML=`<div><h2>${id?'Sửa giao dịch':'Thêm giao dịch'}</h2><input id="fa" type="number" inputmode="numeric" placeholder="Số tiền" value="${Math.abs(t.amt)||''}" oninput="suggest()"><select id="fw" onchange="fcRefresh('');suggest()">${wo(t.w)}</select><select id="fc2" ${id?'data-m="1"':''} onchange="this.dataset.m=1;$('#fh').textContent=''"><option value="">Chọn nhóm…</option>${co(t.cat,'',t.w)}</select><small id="fh" class="mu"></small><input id="fd" type="date" value="${dkey(t.ts)}"><input id="fn" placeholder="Ghi chú" value="${esc(t.note)}"><div class="r"><button onclick="sv('${id||''}')">Lưu</button>${id?`<button class="g" onclick="del('${id}')">Xóa</button>`:''}<button class="g" onclick="$('#md').style.display='none'">Đóng</button></div></div>`;
   $('#md').style.display='flex';
 }
 function sv(id){
@@ -198,7 +245,7 @@ async function impCsv(f){
 function gsCfg(){D.cfg.gs={url:$('#gu').value.trim(),token:$('#gt').value.trim()};try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
 async function push(){
   const G=D.cfg.gs;if(!G||!G.url)return;
-  const rows=items().filter(i=>i.cat).map(i=>[new Date(i.ts).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}),C(i.cat).n,i.amt,i.note,Wl(i.w).n]);
+  const rows=items().filter(i=>i.cat).map(i=>[new Date(i.ts).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}),Cs(i.cat).n,i.amt,i.note,Wl(i.w).n]);
   const data=JSON.stringify({...D,cfg:{}});
   try{await fetch(G.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:G.token,rows,data})});gsMsg='Đã gửi sao lưu lúc '+new Date().toLocaleTimeString('vi-VN')}
   catch(e){gsMsg='Lỗi sao lưu: '+e.message}
@@ -216,8 +263,8 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch((
 let lastSync=0;
 async function autoSync(){
   if(!D.cfg.url||Date.now()-lastSync<15000)return;lastSync=Date.now();
-  const n=await sync(),a=document.activeElement;
-  if(n>0&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))view();
+  const ch=await syncState(),n=await sync(),a=document.activeElement;
+  if((n>0||ch)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))view();
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoSync()});
 window.addEventListener('pageshow',autoSync);
