@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#e5ebf0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1a1e22" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
-<title>Piggy</title>
-<meta name="apple-mobile-web-app-title" content="Piggy">
+<title>DonBun</title>
+<meta name="apple-mobile-web-app-title" content="DonBun">
 <style>
 :root{--bg:#e5ebf0;--card:#edf2f6;--tx:#22313a;--mu:#6c7c88;--ac:#17808a;--bd:#0000000f;--in:#3d7bf0;--out:#e5574c;--sd:#c3ccd4;--sl:#ffffff}
 @media(prefers-color-scheme:dark){:root{--bg:#1a1e22;--card:#1f2428;--tx:#e8eef2;--mu:#8795a0;--ac:#34b8c3;--bd:#ffffff10;--in:#6aa0ff;--out:#ff6b60;--sd:#101316;--sl:#2a3037}}
@@ -69,7 +69,7 @@ if(D.cats.length&&typeof D.cats[0]==='string'){const m={};D.cats=D.cats.map(n=>{
  D.rules.forEach(r=>{r.cat=m[r.cat]||r.cat;r.w=r.w||D.w[0].id});
  Object.keys(D.ov).forEach(k=>{if(typeof D.ov[k]==='string')D.ov[k]={cat:m[D.ov[k]]}});
  D.tx=(D.manual||[]).map(x=>({id:uid(),ts:x.ts,amt:-x.amt,cat:m[x.cat],w:D.w[0].id,note:x.note}));delete D.manual}
-let pt,gsMsg='',syncMsg='',stMsg='',errMsg='',sBusy=0,lsFull=0;
+let pushMsg='',pt,gsMsg='',syncMsg='',stMsg='',errMsg='',sBusy=0,lsFull=0;
 const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('piggy',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function idbPut(v){try{const db=await idbOpen();await new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,'D');t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});db.close();if(errMsg.startsWith('IndexedDB'))errMsg=''}catch(e){errMsg='IndexedDB: '+(e&&e.message||e)}}
 async function idbGet(){try{const db=await idbOpen();const v=await new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get('D');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});db.close();return v}catch(e){return null}}
@@ -163,6 +163,7 @@ function view(){
   if(tab==='set'){
     h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="fullSync()">Đồng bộ ngay</button></div><small id="ss" class="mu">${esc(syncMsg)}</small></div>`;
     h+=`<div class="c"><h2>Đồng bộ 2 máy</h2><small class="mu">Dùng chung URL Worker và token ở trên. Trên máy thứ hai, bấm nút dưới trước để lấy dữ liệu về.</small><div style="display:grid;gap:10px;margin:10px 0"><button class="g" onclick="pullState()">Lấy dữ liệu chung về máy này</button><button class="g" onclick="forcePush()">Dùng máy này làm chuẩn</button></div><small id="sm" class="mu">${esc(stMsg)}</small>${errMsg?`<br><small class="out">${esc(errMsg)}</small>`:''}<br><small class="mu">${esc(storInfo())}</small></div>`;
+    h+=`<div class="c"><h2>Thông báo đồng bộ lúc 0h</h2><small class="mu">Mỗi ngày lúc 0h, Worker gửi một thông báo; điện thoại tự lấy tin Telegram mới về, bấm vào thông báo là mở DonBun. iPhone cần thêm app vào Màn hình chính (iOS 16.4 trở lên).</small><div style="display:grid;gap:10px;margin:10px 0"><button onclick="enablePush()">${D.push?'Bật lại thông báo 0h':'Bật thông báo 0h hằng ngày'}</button><button class="g" onclick="testPush()">Gửi thử thông báo ngay</button></div><small id="pm" class="mu">${esc(pushMsg||(D.push?'Đã bật trên máy này':''))}</small></div>`;
     h+=`<div class="c"><h2>Ví</h2><div class="r"><span class="f0">Mở app ở:</span><select onchange="D.dw=this.value;save()"><option value="">🌐 Tất cả ví</option>${wo(D.dw)}</select></div>${D.w.map(w=>`<div class="r"><button class="g em" onclick="pickIcon('w','${w.id}')">${ic(w.i)}</button><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
     const sc=cs||W||D.dw||D.w[0].id,list=D.cats.filter(c=>sc==='*'?!c.w:c.w===sc);
     h+=`<div class="c"><h2>Nhóm</h2><select onchange="cs=this.value;view()">${D.w.map(w=>`<option value="${w.id}" ${sc===w.id?'selected':''}>${ics(w.i)} ${esc(w.n)}</option>`).join('')}<option value="*" ${sc==='*'?'selected':''}>🌐 Dùng chung (mọi ví)</option></select><small class="mu">Các nhóm bên dưới chỉ hiện ở ví đã chọn. Dán emoji bất kỳ vào ô icon.</small>${list.map(c=>`<div class="r cr"><button class="g em" onclick="pickIcon('cats','${c.id}')">${ic(c.i)}</button><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:92px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')||'<p class="mu">Chưa có nhóm</p>'}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out','${sc==='*'?'':sc}'));save();view()">＋ Thêm nhóm</button></div>`;
@@ -243,6 +244,29 @@ function imgIcon(kind,id,f){if(!f)return;const fr=new FileReader();
   fr.onload=()=>{const im=new Image();im.onload=()=>{const S=96,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),m=Math.min(im.width,im.height);
     g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);let u=c.toDataURL('image/webp',.9);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');setIcon(kind,id,u)};
     im.onerror=()=>toast('Không đọc được ảnh');im.src=fr.result};fr.readAsDataURL(f)}
+const b64uToU8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const pHead=()=>({Authorization:'Bearer '+D.cfg.token,'Content-Type':'application/json'});
+function pm(t){pushMsg=t;const e=$('#pm');if(e)e.textContent=t}
+async function enablePush(){
+  try{
+    if(!D.cfg.url)return toast('Điền URL Worker và token trước');
+    if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return pm('Máy này chưa hỗ trợ. Trên iPhone: thêm app vào Màn hình chính và dùng iOS 16.4 trở lên.');
+    if(await Notification.requestPermission()!=='granted')return pm('Chưa được cấp quyền thông báo. Vào Cài đặt của máy, mục Thông báo, bật cho DonBun.');
+    const reg=await navigator.serviceWorker.ready;
+    const k=await(await fetch(D.cfg.url+'/push/key',{headers:pHead()})).json();
+    if(!k.key)return pm('Worker chưa trả khóa thông báo (kiểm tra token / đã dán worker.js mới chưa)');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(k.key)});
+    const r=await fetch(D.cfg.url+'/push/sub',{method:'POST',headers:pHead(),body:JSON.stringify({sub:sub.toJSON(),origin:location.origin})});
+    if(!r.ok)throw new Error('Worker trả mã '+r.status);
+    D.push=1;save();pm('Đã bật. Bấm "Gửi thử" để kiểm tra, thông báo thật sẽ đến lúc 0h mỗi ngày.');view();
+  }catch(e){pm('Lỗi: '+(e&&e.message||e))}
+}
+async function testPush(){
+  try{const r=await fetch(D.cfg.url+'/push/test',{method:'POST',headers:pHead()}),j=await r.json();
+    pm(j.sent?'Đã gửi thử, vài giây nữa sẽ thấy thông báo':'Chưa gửi được: '+(j.err&&j.err[0]||'chưa có máy nào đăng ký, hãy bấm Bật trước'))
+  }catch(e){pm('Lỗi: '+(e&&e.message||e))}
+}
 function up(arr,id,k,v){arr.find(x=>x.id===id)[k]=v;save()}
 function delC(id){if((D.tx.some(x=>x.cat===id)||D.rules.some(r=>r.cat===id))&&!confirm('Nhóm đang được dùng. Vẫn xóa?'))return;D.cats=D.cats.filter(c=>c.id!==id);save();view()}
 function delW(id){if(D.w.length<2)return alert('Phải còn ít nhất 1 ví');if((D.tx.some(x=>x.w===id)||D.rules.some(r=>r.w===id))&&!confirm('Ví đang được dùng. Vẫn xóa?'))return;D.w=D.w.filter(w=>w.id!==id);save();view()}
