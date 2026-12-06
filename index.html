@@ -55,7 +55,7 @@ if(D.cats.length&&typeof D.cats[0]==='string'){const m={};D.cats=D.cats.map(n=>{
  D.rules.forEach(r=>{r.cat=m[r.cat]||r.cat;r.w=r.w||D.w[0].id});
  Object.keys(D.ov).forEach(k=>{if(typeof D.ov[k]==='string')D.ov[k]={cat:m[D.ov[k]]}});
  D.tx=(D.manual||[]).map(x=>({id:uid(),ts:x.ts,amt:-x.amt,cat:m[x.cat],w:D.w[0].id,note:x.note}));delete D.manual}
-let pt,gsMsg='',syncMsg='',stMsg='',sBusy=0;const save=()=>{stamp();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}clearTimeout(pt);pt=setTimeout(()=>{push();syncState()},4000)};
+let pt,gsMsg='',syncMsg='',stMsg='',errMsg='',sBusy=0;const save=()=>{try{stamp()}catch(e){errMsg='stamp: '+e.message}try{localStorage.setItem(K,JSON.stringify(D))}catch(e){errMsg='lưu: '+e.message}clearTimeout(pt);pt=setTimeout(()=>{push();syncState()},4000)};
 const C=id=>D.cats.find(c=>c.id===id),Cs=id=>C(id)||{n:'(nhóm đã xóa)',i:'❔',t:'out'},wi=c=>c.w?D.w.findIndex(x=>x.id===c.w):-1,Wl=id=>D.w.find(w=>w.id===id)||{n:'?',i:'❔'};
 const fm=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US')+' ₫';
 const dkey=ts=>new Date(ts).toLocaleDateString('sv');
@@ -133,7 +133,7 @@ function view(){
   }
   if(tab==='set'){
     h+=`<div class="c"><h2>Đồng bộ Telegram</h2><input id="cu" placeholder="URL Worker" value="${esc(D.cfg.url)}"><input id="ct" type="password" placeholder="API token" value="${esc(D.cfg.token)}"><div class="r"><button onclick="cfg()">Lưu</button><button onclick="fullSync()">Đồng bộ ngay</button></div><small id="ss" class="mu">${esc(syncMsg)}</small></div>`;
-    h+=`<div class="c"><h2>Đồng bộ 2 máy</h2><small class="mu">Dùng chung URL Worker và token ở trên. Trên máy thứ hai, bấm nút dưới trước để lấy dữ liệu về.</small><div class="r"><button class="g" onclick="pullState()">Lấy dữ liệu chung về máy này</button><button class="g" onclick="forcePush()">Dùng máy này làm chuẩn</button></div><small id="sm" class="mu">${esc(stMsg)}</small></div>`;
+    h+=`<div class="c"><h2>Đồng bộ 2 máy</h2><small class="mu">Dùng chung URL Worker và token ở trên. Trên máy thứ hai, bấm nút dưới trước để lấy dữ liệu về.</small><div class="r"><button class="g" onclick="pullState()">Lấy dữ liệu chung về máy này</button><button class="g" onclick="forcePush()">Dùng máy này làm chuẩn</button></div><small id="sm" class="mu">${esc(stMsg)}</small>${errMsg?`<br><small class="out">${esc(errMsg)}</small>`:''}</div>`;
     h+=`<div class="c"><h2>Ví</h2><div class="r"><span class="f0">Mở app ở:</span><select onchange="D.dw=this.value;save()"><option value="">🌐 Tất cả ví</option>${wo(D.dw)}</select></div>${D.w.map(w=>`<div class="r"><input class="em" value="${esc(w.i)}" onchange="up(D.w,'${w.id}','i',this.value)"><input value="${esc(w.n)}" onchange="up(D.w,'${w.id}','n',this.value)"><button class="g f0" onclick="delW('${w.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.w.push({id:uid(),n:'Ví mới',i:'👛'});save();view()">＋ Thêm ví</button></div>`;
     h+=`<div class="c"><h2>Nhóm</h2><small class="mu">Dán emoji bất kỳ vào ô icon. Cột ví: chọn ví để nhóm chỉ hiện ở ví đó, "Mọi ví" thì dùng chung.</small>${[...D.cats].sort((a,b)=>wi(a)-wi(b)).map(c=>`<div class="r"><input class="em" value="${esc(c.i)}" onchange="up(D.cats,'${c.id}','i',this.value)"><input value="${esc(c.n)}" onchange="up(D.cats,'${c.id}','n',this.value)"><select class="f0" style="width:70px" onchange="up(D.cats,'${c.id}','w',this.value)"><option value="">Mọi ví</option>${D.w.map(w=>`<option value="${w.id}" ${c.w===w.id?'selected':''}>${w.i}</option>`).join('')}</select><select class="f0" style="width:62px" onchange="up(D.cats,'${c.id}','t',this.value);view()"><option value="out" ${c.t==='out'?'selected':''}>Chi</option><option value="in" ${c.t==='in'?'selected':''}>Thu</option></select><button class="g f0" onclick="delC('${c.id}')">✕</button></div>`).join('')}<button class="g" onclick="D.cats.push(mk('Nhóm mới','📁','out',W));save();view()">＋ Thêm nhóm</button></div>`;
     const G=D.cfg.gs||{};
@@ -157,7 +157,7 @@ function toast(m){const d=document.createElement('div');d.textContent=m;d.style.
 function ask(msg,fn,def){const m=$('#md'),t=def!==undefined;m.innerHTML=`<div><h2>${esc(msg)}</h2>${t?`<input id="ai" value="${esc(def)}">`:''}<div class="r"><button id="ay">OK</button><button class="g" onclick="$('#md').style.display='none'">Hủy</button></div></div>`;m.style.display='flex';$('#ay').onclick=()=>{const v=t?$('#ai').value:true;m.style.display='none';fn(v)}}
 const sg=x=>JSON.stringify({...x,u:0});
 function stamp(){
-  const now=Date.now();
+  const now=Date.now()+(D.off||0);
   for(const k of['cats','w','rules']){const j=JSON.stringify(D[k]);if(D.sig[k]!==j){D.sig[k]=j;D.pu[k]=now}}
   const st=D.sig.tx||{},nt={};
   D.tx.forEach(t=>{const j=sg(t);nt[t.id]=j;if(st[t.id]!==j)t.u=now});
@@ -166,30 +166,43 @@ function stamp(){
   Object.entries(D.ov).forEach(([k,v])=>{const j=sg(v);no[k]=j;if(so[k]!==j)v.u=now});D.sig.ov=no;
 }
 const buildState=()=>({pc:{cats:{v:D.cats,u:D.pu.cats||0},w:{v:D.w,u:D.pu.w||0},rules:{v:D.rules,u:D.pu.rules||0}},tx:Object.fromEntries(D.tx.map(t=>[t.id,t])),tomb:D.tomb,ov:D.ov});
-function applyState(m){
+function applyState(m,sent){
   if(!m||!m.pc)return;
-  for(const k of['cats','w','rules'])if(m.pc[k]&&m.pc[k].v){D[k]=m.pc[k].v;D.pu[k]=m.pc[k].u;D.sig[k]=JSON.stringify(D[k])}
-  D.tx=Object.values(m.tx||{});D.sig.tx=Object.fromEntries(D.tx.map(t=>[t.id,sg(t)]));
-  D.tomb=m.tomb||{};D.ov=m.ov||{};D.sig.ov=Object.fromEntries(Object.entries(D.ov).map(([k,v])=>[k,sg(v)]));
-  try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}
+  const keepP={},keepT=[],keepO={},keepTomb={};
+  if(sent){
+    try{stamp()}catch(e){}
+    for(const k of['cats','w','rules'])if(D.sig[k]!==sent.p[k])keepP[k]=1;
+    D.tx.forEach(t=>{if(sent.t[t.id]!==sg(t))keepT.push(t)});
+    Object.entries(D.ov).forEach(([k,v])=>{if(sent.o[k]!==sg(v))keepO[k]=v});
+    Object.entries(D.tomb).forEach(([id,u])=>{if(!((m.tomb||{})[id]>=u))keepTomb[id]=u});
+  }
+  for(const k of['cats','w','rules'])if(!keepP[k]&&m.pc[k]&&m.pc[k].v){D[k]=m.pc[k].v;D.pu[k]=m.pc[k].u;D.sig[k]=JSON.stringify(D[k])}
+  D.tx=Object.values(m.tx||{});
+  keepT.forEach(t=>{const i=D.tx.findIndex(x=>x.id===t.id);if(i<0)D.tx.push(t);else D.tx[i]=t});
+  D.tomb={...(m.tomb||{}),...keepTomb};
+  D.tx=D.tx.filter(t=>!(D.tomb[t.id]>=t.u));
+  D.ov={...(m.ov||{}),...keepO};
+  D.sig.tx=Object.fromEntries(D.tx.map(t=>[t.id,sg(t)]));
+  D.sig.ov=Object.fromEntries(Object.entries(D.ov).map(([k,v])=>[k,sg(v)]));
+  try{localStorage.setItem(K,JSON.stringify(D))}catch(e){errMsg='lưu: '+e.message}
 }
 const sg2=()=>JSON.stringify([D.cats,D.w,D.rules,D.tx,D.ov]);
 async function syncState(){
   if(!D.cfg.url||sBusy)return false;sBusy=1;
-  try{stamp();const b4=sg2();
+  try{stamp();const b4=sg2();const sent={p:{cats:D.sig.cats,w:D.sig.w,rules:D.sig.rules},t:Object.fromEntries(D.tx.map(t=>[t.id,sg(t)])),o:Object.fromEntries(Object.entries(D.ov).map(([k,v])=>[k,sg(v)]))};
     const r=await fetch(D.cfg.url+'/state',{method:'POST',headers:{Authorization:'Bearer '+D.cfg.token,'Content-Type':'application/json'},body:JSON.stringify(buildState())});
     if(!r.ok)throw new Error(r.status===401?'Sai API token':'HTTP '+r.status);
-    applyState(await r.json());stMsg='Đồng bộ 2 máy lúc '+new Date().toLocaleTimeString('vi-VN');return sg2()!==b4;
+    const m=await r.json();if(m._now)D.off=m._now-Date.now();applyState(m,sent);stMsg='Đồng bộ 2 máy lúc '+new Date().toLocaleTimeString('vi-VN')+(Math.abs(D.off||0)>30000?' · đồng hồ máy lệch '+Math.round(D.off/1000)+'s so với Worker':'');return sg2()!==b4;
   }catch(e){stMsg='Lỗi đồng bộ 2 máy: '+e.message;return false}
   finally{sBusy=0;const m=$('#sm');if(m)m.textContent=stMsg}
 }
 function pullState(){ask('Ghi đè dữ liệu máy này bằng dữ liệu chung?',async()=>{
   try{const r=await fetch(D.cfg.url+'/state',{headers:{Authorization:'Bearer '+D.cfg.token}});
     if(!r.ok)throw new Error('HTTP '+r.status);const m=await r.json();
-    if(!m.pc)return toast('Chưa có dữ liệu chung trên Worker');
+    if(m._now)D.off=m._now-Date.now();if(!m.pc)return toast('Chưa có dữ liệu chung trên Worker');
     applyState(m);stMsg='Đã lấy dữ liệu chung';view();
   }catch(e){toast('Lỗi: '+e.message)}})}
-function forcePush(){ask('Dùng nhóm, ví, rule của máy này làm chuẩn và ghi đè máy kia?',async()=>{const n=Date.now();['cats','w','rules'].forEach(k=>D.pu[k]=n);save();await syncState();view()})}
+function forcePush(){ask('Dùng nhóm, ví, rule của máy này làm chuẩn và ghi đè máy kia?',async()=>{const n=Date.now()+(D.off||0);['cats','w','rules'].forEach(k=>D.pu[k]=n);save();await syncState();view()})}
 async function fullSync(){cfg();await syncState();await sync();view()}
 function up(arr,id,k,v){arr.find(x=>x.id===id)[k]=v;save()}
 function delC(id){if((D.tx.some(x=>x.cat===id)||D.rules.some(r=>r.cat===id))&&!confirm('Nhóm đang được dùng. Vẫn xóa?'))return;D.cats=D.cats.filter(c=>c.id!==id);save();view()}
